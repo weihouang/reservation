@@ -1,0 +1,44 @@
+import { NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import './Layout.css';
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const { profile, isReady } = useAuth();
+
+  if (!isReady) {
+    return (
+      <div className="loading-screen">
+        <div className="spinner" />
+        <p>Loading…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="layout">
+      <header className="layout__header">
+        <div>
+          <h1 className="layout__title">Gym Appointments</h1>
+          {profile && <p className="layout__user">Hi, {profile.displayName}</p>}
+        </div>
+        {profile?.pictureUrl && (
+          <img src={profile.pictureUrl} alt="" className="layout__avatar" />
+        )}
+      </header>
+
+      <main className="layout__main">{children}</main>
+
+      <nav className="layout__nav">
+        <NavLink to="/" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+          Book
+        </NavLink>
+        <NavLink
+          to="/my-appointments"
+          className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+        >
+          My Sessions
+        </NavLink>
+      </nav>
+    </div>
+  );
+}

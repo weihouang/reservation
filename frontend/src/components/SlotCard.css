@@ -1,0 +1,71 @@
+.slot-card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px;
+  border-left: 4px solid var(--primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.slot-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.slot-card__class {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.slot-card__badge {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-weight: 500;
+}
+
+.slot-card__badge--full {
+  background: var(--muted-bg);
+  color: var(--muted);
+}
+
+.slot-card__time {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.slot-card__trainer {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.slot-card__specialty {
+  color: var(--muted);
+}
+
+.slot-card__btn {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.slot-card__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.slot-card__btn:not(:disabled):active {
+  opacity: 0.85;
+}
