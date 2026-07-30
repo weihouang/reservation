@@ -39,7 +39,7 @@ export interface Appointment {
   id: string;
   member_id: string;
   slot_id: string;
-  status: 'confirmed' | 'cancelled' | 'completed';
+  status: "confirmed" | "cancelled" | "completed";
   notes: string | null;
   created_at: string;
   slot?: TimeSlot;
@@ -69,12 +69,14 @@ export interface GymBooking {
   member_id: string;
   start_time: string;
   end_time: string;
-  status: 'confirmed' | 'cancelled' | 'completed';
+  status: "confirmed" | "cancelled" | "completed";
   created_at: string;
 }
 
-export interface HourSlot {
-  hour: number;
+export interface TimeBlock {
+  index: number;
+  start: Date;
+  end: Date;
   occupancy: number;
   maxCapacity: number;
   isBlocked: boolean;

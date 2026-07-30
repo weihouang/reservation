@@ -66,7 +66,7 @@ export function MyAppointmentsPage() {
 
   return (
     <div>
-      <h2 className="page-heading">My Sessions</h2>
+      <h2 className="page-heading">預約紀錄</h2>
 
       {loading ? (
         <div className="empty-state">Loading…</div>
@@ -76,7 +76,7 @@ export function MyAppointmentsPage() {
         <>
           {upcoming.length > 0 && (
             <section className="appt-section">
-              <h3 className="appt-section__title">Upcoming</h3>
+              <h3 className="appt-section__title">即將到來</h3>
               <div className="slot-list">
                 {upcoming.map((booking) => (
                   <GymBookingCard
@@ -92,7 +92,7 @@ export function MyAppointmentsPage() {
 
           {past.length > 0 && (
             <section className="appt-section">
-              <h3 className="appt-section__title">Past</h3>
+              <h3 className="appt-section__title">過期預約</h3>
               <div className="slot-list">
                 {past.map((booking) => (
                   <GymBookingCard key={booking.id} booking={booking} />

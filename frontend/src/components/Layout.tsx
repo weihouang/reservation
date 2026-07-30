@@ -1,9 +1,12 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import "./Layout.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { profile, isReady } = useAuth();
+  const location = useLocation();
+
+  const isMyAppointment = location.pathname === "/my-appointments";
 
   if (!isReady) {
     return (
@@ -31,22 +34,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="layout__main">{children}</main>
 
       <nav className="layout__nav">
-        <NavLink
-          to="/"
-          className={({ isActive }) =>
-            isActive ? "nav-link active" : "nav-link"
-          }
-        >
-          Book
-        </NavLink>
-        <NavLink
-          to="/my-appointments"
-          className={({ isActive }) =>
-            isActive ? "nav-link active" : "nav-link"
-          }
-        >
-          My Sessions
-        </NavLink>
+        <div className="nav-segment">
+          <div
+            className={`nav-indicator ${isMyAppointment ? "right" : "left"}`}
+          />
+
+          <NavLink to="/" className="nav-link">
+            預約
+          </NavLink>
+
+          <NavLink to="/my-appointments" className="nav-link">
+            預約紀錄
+          </NavLink>
+        </div>
       </nav>
     </div>
   );

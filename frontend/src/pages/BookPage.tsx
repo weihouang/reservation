@@ -3,8 +3,6 @@ import {
   addMonths,
   format,
   isBefore,
-  setHours,
-  setMinutes,
   startOfDay,
   subMonths,
 } from "date-fns";
@@ -19,85 +17,111 @@ import {
   useDateStrip,
   useGymAvailability,
 } from "../hooks/useGymAvailability";
-import type { HourSlot } from "../types";
+import type { TimeBlock } from "../types";
 import "./BookPage.css";
 
 function rangeHasUnavailable(
-  slots: HourSlot[],
-  startHour: number,
-  endHour: number,
+  slots: TimeBlock[],
+  startIndex: number,
+  endIndex: number,
 ): boolean {
   return slots.some(
     (s) =>
-      s.hour >= startHour &&
-      s.hour < endHour &&
+      s.index >= startIndex &&
+      s.index < endIndex &&
       (s.isBlocked || s.isPast || s.occupancy >= s.maxCapacity),
   );
+}
+
+function getSelectionRange(
+  slots: TimeBlock[],
+  startIndex: number | null,
+  endIndex: number | null,
+): { start: Date; end: Date } | null {
+  if (startIndex === null) return null;
+
+  const startBlock = slots[startIndex];
+  if (!startBlock) return null;
+
+  if (endIndex === null) {
+    return { start: startBlock.start, end: startBlock.end };
+  }
+
+  const lastBlock = slots[endIndex - 1];
+  if (!lastBlock) return null;
+
+  return { start: startBlock.start, end: lastBlock.end };
 }
 
 export function BookPage() {
   const { member, profile } = useAuth();
   const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
   const [viewMonth, setViewMonth] = useState(startOfDay(new Date()));
-  const [startHour, setStartHour] = useState<number | null>(null);
-  const [endHour, setEndHour] = useState<number | null>(null);
+  const [startIndex, setStartIndex] = useState<number | null>(null);
+  const [endIndex, setEndIndex] = useState<number | null>(null);
   const [booking, setBooking] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
-  const { hourSlots, loading, refetch } = useGymAvailability(selectedDate);
+  const { timeBlocks, loading, refetch } = useGymAvailability(selectedDate);
   const calendarDays = useCalendarDays(viewMonth, selectedDate);
   const stripDates = useDateStrip();
+
+  const selection = getSelectionRange(timeBlocks, startIndex, endIndex);
 
   const handleSelectDate = useCallback((date: Date) => {
     setSelectedDate(startOfDay(date));
     setViewMonth(startOfDay(date));
-    setStartHour(null);
-    setEndHour(null);
+    setStartIndex(null);
+    setEndIndex(null);
     setMessage(null);
   }, []);
 
-  const handleHourTap = useCallback(
-    (hour: number) => {
+  const handleBlockTap = useCallback(
+    (index: number) => {
       setMessage(null);
 
-      if (startHour === null) {
-        setStartHour(hour);
-        setEndHour(null);
+      if (startIndex === null) {
+        setStartIndex(index);
+        setEndIndex(null);
         return;
       }
 
-      if (endHour === null) {
-        if (hour <= startHour) {
-          setStartHour(hour);
-          setEndHour(null);
+      if (endIndex === null) {
+        if (index < startIndex) {
+          setStartIndex(index);
+          setEndIndex(null);
           return;
         }
-        const end = hour + 1;
-        if (rangeHasUnavailable(hourSlots, startHour, end)) {
-          setMessage({ text: "Selected range includes unavailable hours", type: "error" });
+
+        const end = index + 1;
+        if (rangeHasUnavailable(timeBlocks, startIndex, end)) {
+          setMessage({ text: "選中的時間包含不開放時間", type: "error" });
           return;
         }
-        setEndHour(end);
+
+        setEndIndex(end);
         return;
       }
 
-      setStartHour(hour);
-      setEndHour(null);
+      setStartIndex(index);
+      setEndIndex(null);
     },
-    [startHour, endHour, hourSlots],
+    [startIndex, endIndex, timeBlocks],
   );
 
+  const effectiveEndIndex =
+    startIndex !== null ? (endIndex ?? startIndex + 1) : null;
+
   const canReserve =
-    startHour !== null &&
-    endHour !== null &&
-    endHour > startHour &&
-    !rangeHasUnavailable(hourSlots, startHour, endHour);
+    startIndex !== null &&
+    effectiveEndIndex !== null &&
+    effectiveEndIndex > startIndex &&
+    !rangeHasUnavailable(timeBlocks, startIndex, effectiveEndIndex);
 
   async function handleReserve() {
-    if (!member || !canReserve || startHour === null || endHour === null) return;
+    if (!member || !canReserve || !selection) return;
 
-    const startTime = setMinutes(setHours(selectedDate, startHour), 0);
-    const endTime = setMinutes(setHours(selectedDate, endHour), 0);
+    const { start: startTime, end: endTime } = selection;
 
     if (isBefore(endTime, new Date())) {
       setMessage({ text: "Cannot book in the past", type: "error" });
@@ -116,9 +140,9 @@ export function BookPage() {
     if (error) {
       setMessage({ text: error.message, type: "error" });
     } else {
-      setMessage({ text: "Reserved successfully!", type: "success" });
-      setStartHour(null);
-      setEndHour(null);
+      setMessage({ text: "成功預約！", type: "success" });
+      setStartIndex(null);
+      setEndIndex(null);
       refetch();
 
       if (profile) {
@@ -165,10 +189,10 @@ export function BookPage() {
         </div>
       ) : (
         <TimeTimeline
-          slots={hourSlots}
-          startHour={startHour}
-          endHour={endHour}
-          onHourTap={handleHourTap}
+          slots={timeBlocks}
+          startIndex={startIndex}
+          endIndex={endIndex}
+          onBlockTap={handleBlockTap}
         />
       )}
 
@@ -181,9 +205,9 @@ export function BookPage() {
         >
           {booking
             ? "Reserving…"
-            : canReserve && startHour !== null && endHour !== null
-              ? `Reserve ${format(setHours(selectedDate, startHour), "h:mm a")} – ${format(setHours(selectedDate, endHour), "h:mm a")}`
-              : "Select a time range"}
+            : selection
+              ? `預約 ${format(selection.start, "h:mm a")} – ${format(selection.end, "h:mm a")}`
+              : "選擇一個時間段"}
         </button>
       </div>
     </div>

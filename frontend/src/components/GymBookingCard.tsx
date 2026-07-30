@@ -38,7 +38,7 @@ export function GymBookingCard({
           disabled={isCancelling}
           onClick={() => onCancel(booking.id)}
         >
-          {isCancelling ? "Cancelling…" : "Cancel"}
+          {isCancelling ? "正在取消…" : "取消"}
         </button>
       )}
     </article>

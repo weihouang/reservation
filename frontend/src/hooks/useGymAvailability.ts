@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   addDays,
-  addHours,
+  addMinutes,
   addMonths,
   eachDayOfInterval,
   endOfMonth,
@@ -18,45 +18,60 @@ import {
   subMonths,
 } from "date-fns";
 import { supabase } from "../lib/supabase";
-import type { BlockedTime, GymBooking, GymSettings, HourSlot } from "../types";
+import type { BlockedTime, GymBooking, GymSettings, TimeBlock } from "../types";
+
+const BLOCK_MINUTES = 30;
 
 const DEFAULT_SETTINGS: GymSettings = {
-  max_capacity: 20,
+  max_capacity: 99,
   open_hour: 8,
   close_hour: 19,
 };
 
-function buildHourSlots(
+function blockStartTime(date: Date, openHour: number, index: number): Date {
+  const totalMinutes = openHour * 60 + index * BLOCK_MINUTES;
+  return setMinutes(
+    setHours(startOfDay(date), Math.floor(totalMinutes / 60)),
+    totalMinutes % 60,
+  );
+}
+
+function blockCount(settings: GymSettings): number {
+  return (settings.close_hour - settings.open_hour) * (60 / BLOCK_MINUTES);
+}
+
+function buildTimeBlocks(
   date: Date,
   bookings: GymBooking[],
   blocked: BlockedTime[],
   settings: GymSettings,
-): HourSlot[] {
+): TimeBlock[] {
   const now = new Date();
-  const dayStart = startOfDay(date);
-  const slots: HourSlot[] = [];
+  const slots: TimeBlock[] = [];
 
-  for (let hour = settings.open_hour; hour < settings.close_hour; hour++) {
-    const hourStart = setMinutes(setHours(dayStart, hour), 0);
-    const hourEnd = addHours(hourStart, 1);
+  for (let index = 0; index < blockCount(settings); index++) {
+    const start = blockStartTime(date, settings.open_hour, index);
+    const end = addMinutes(start, BLOCK_MINUTES);
 
     const occupancy = bookings.filter(
       (b) =>
         b.status === "confirmed" &&
-        new Date(b.start_time) < hourEnd &&
-        new Date(b.end_time) > hourStart,
+        new Date(b.start_time) < end &&
+        new Date(b.end_time) > start,
     ).length;
 
     const isBlocked = blocked.some(
       (bt) =>
-        new Date(bt.start_time) < hourEnd &&
-        new Date(bt.end_time) > hourStart,
+        new Date(bt.start_time) < end &&
+        new Date(bt.end_time) > start,
     );
 
-    const isPast = isBefore(hourEnd, now);
+    const isPast = isBefore(end, now);
 
     slots.push({
-      hour,
+      index,
+      start,
+      end,
       occupancy,
       maxCapacity: settings.max_capacity,
       isBlocked,
@@ -69,7 +84,7 @@ function buildHourSlots(
 
 export function useGymAvailability(selectedDate: Date) {
   const [settings, setSettings] = useState<GymSettings>(DEFAULT_SETTINGS);
-  const [hourSlots, setHourSlots] = useState<HourSlot[]>([]);
+  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchAvailability = useCallback(async () => {
@@ -93,8 +108,8 @@ export function useGymAvailability(selectedDate: Date) {
 
     const gymSettings = settingsRes.data ?? DEFAULT_SETTINGS;
     setSettings(gymSettings);
-    setHourSlots(
-      buildHourSlots(
+    setTimeBlocks(
+      buildTimeBlocks(
         selectedDate,
         (bookingsRes.data as GymBooking[]) ?? [],
         (blockedRes.data as BlockedTime[]) ?? [],
@@ -129,7 +144,7 @@ export function useGymAvailability(selectedDate: Date) {
     };
   }, [selectedDate, fetchAvailability]);
 
-  return { settings, hourSlots, loading, refetch: fetchAvailability };
+  return { settings, timeBlocks, loading, refetch: fetchAvailability };
 }
 
 export function useCalendarDays(viewMonth: Date, selectedDate: Date) {
