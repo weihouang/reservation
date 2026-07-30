@@ -39,9 +39,9 @@ export function TimeTimeline({
   onBlockTap,
 }: TimeTimelineProps) {
   const selectionHint = (() => {
-    if (startIndex === null) return "Tap a time to set start";
+    if (startIndex === null) return "選擇一個開始時間";
     const startBlock = slots[startIndex];
-    if (!startBlock) return "Tap a time to set start";
+    if (!startBlock) return "選擇一個開始時間";
 
     if (endIndex === null) {
       return `${formatBlockRange(startBlock.start, startBlock.end)}`;
@@ -91,7 +91,6 @@ export function TimeTimeline({
               </span>
 
               <div className="time-timeline__track">
-                
                 <div
                   className={`time-timeline__occupancy time-timeline__occupancy--${level}`}
                   style={{
