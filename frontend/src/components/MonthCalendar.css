@@ -1,0 +1,94 @@
+.month-calendar {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.month-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.month-calendar__title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.month-calendar__nav {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--muted-bg);
+  border-radius: 50%;
+  font-size: 1.25rem;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.month-calendar__nav:active {
+  background: var(--border);
+}
+
+.month-calendar__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 8px;
+}
+
+.month-calendar__weekday {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.month-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.month-calendar__day {
+  aspect-ratio: 1;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.month-calendar__day--outside {
+  color: var(--muted);
+}
+
+.month-calendar__day--today:not(.month-calendar__day--selected) {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.month-calendar__day--selected {
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+}
+
+.month-calendar__day:active:not(.month-calendar__day--selected) {
+  background: var(--muted-bg);
+}

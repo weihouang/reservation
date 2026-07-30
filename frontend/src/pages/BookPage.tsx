@@ -1,117 +1,191 @@
-import { useCallback, useEffect, useState } from "react";
-import { addDays, format, startOfDay } from "date-fns";
-import { supabase } from "../lib/supabase";
+import { useCallback, useState } from "react";
+import {
+  addMonths,
+  format,
+  isBefore,
+  setHours,
+  setMinutes,
+  startOfDay,
+  subMonths,
+} from "date-fns";
+import { MonthCalendar } from "../components/MonthCalendar";
+import { DateStrip } from "../components/DateStrip";
+import { TimeTimeline } from "../components/TimeTimeline";
 import { useAuth } from "../context/AuthContext";
 import { sendAppointmentNotification } from "../lib/api";
-import { SlotCard } from "../components/SlotCard";
-import type { TimeSlot } from "../types";
+import { supabase } from "../lib/supabase";
+import {
+  useCalendarDays,
+  useDateStrip,
+  useGymAvailability,
+} from "../hooks/useGymAvailability";
+import type { HourSlot } from "../types";
 import "./BookPage.css";
+
+function rangeHasUnavailable(
+  slots: HourSlot[],
+  startHour: number,
+  endHour: number,
+): boolean {
+  return slots.some(
+    (s) =>
+      s.hour >= startHour &&
+      s.hour < endHour &&
+      (s.isBlocked || s.isPast || s.occupancy >= s.maxCapacity),
+  );
+}
 
 export function BookPage() {
   const { member, profile } = useAuth();
   const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [bookingId, setBookingId] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [viewMonth, setViewMonth] = useState(startOfDay(new Date()));
+  const [startHour, setStartHour] = useState<number | null>(null);
+  const [endHour, setEndHour] = useState<number | null>(null);
+  const [booking, setBooking] = useState(false);
+  const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
-  const dates = Array.from({ length: 7 }, (_, i) =>
-    addDays(startOfDay(new Date()), i),
+  const { hourSlots, loading, refetch } = useGymAvailability(selectedDate);
+  const calendarDays = useCalendarDays(viewMonth, selectedDate);
+  const stripDates = useDateStrip();
+
+  const handleSelectDate = useCallback((date: Date) => {
+    setSelectedDate(startOfDay(date));
+    setViewMonth(startOfDay(date));
+    setStartHour(null);
+    setEndHour(null);
+    setMessage(null);
+  }, []);
+
+  const handleHourTap = useCallback(
+    (hour: number) => {
+      setMessage(null);
+
+      if (startHour === null) {
+        setStartHour(hour);
+        setEndHour(null);
+        return;
+      }
+
+      if (endHour === null) {
+        if (hour <= startHour) {
+          setStartHour(hour);
+          setEndHour(null);
+          return;
+        }
+        const end = hour + 1;
+        if (rangeHasUnavailable(hourSlots, startHour, end)) {
+          setMessage({ text: "Selected range includes unavailable hours", type: "error" });
+          return;
+        }
+        setEndHour(end);
+        return;
+      }
+
+      setStartHour(hour);
+      setEndHour(null);
+    },
+    [startHour, endHour, hourSlots],
   );
 
-  // Test if the table has ANY data when filters and joins are removed
+  const canReserve =
+    startHour !== null &&
+    endHour !== null &&
+    endHour > startHour &&
+    !rangeHasUnavailable(hourSlots, startHour, endHour);
 
-  const fetchSlots = useCallback(async () => {
-    setLoading(true);
-    const dayStart = selectedDate.toISOString();
-    const dayEnd = addDays(selectedDate, 1).toISOString();
+  async function handleReserve() {
+    if (!member || !canReserve || startHour === null || endHour === null) return;
 
-    const { data, error } = await supabase
-      .from("time_slots")
-      .select("*, trainer:trainers(*), class_type:class_types(*)")
-      .gte("start_time", dayStart)
-      .lt("start_time", dayEnd)
-      .order("start_time");
+    const startTime = setMinutes(setHours(selectedDate, startHour), 0);
+    const endTime = setMinutes(setHours(selectedDate, endHour), 0);
 
-    if (!error && data) {
-      setSlots(data as TimeSlot[]);
+    if (isBefore(endTime, new Date())) {
+      setMessage({ text: "Cannot book in the past", type: "error" });
+      return;
     }
-    setLoading(false);
-  }, [selectedDate]);
 
-  useEffect(() => {
-    fetchSlots();
-  }, [fetchSlots]);
-
-  async function handleBook(slotId: string) {
-    if (!member) return;
-    setBookingId(slotId);
+    setBooking(true);
     setMessage(null);
 
-    const { data, error } = await supabase.rpc("book_appointment", {
+    const { error } = await supabase.rpc("book_gym_session", {
       p_member_id: member.id,
-      p_slot_id: slotId,
+      p_start_time: startTime.toISOString(),
+      p_end_time: endTime.toISOString(),
     });
 
     if (error) {
-      setMessage(error.message);
-    } else if (data) {
-      setMessage("Booked successfully!");
+      setMessage({ text: error.message, type: "error" });
+    } else {
+      setMessage({ text: "Reserved successfully!", type: "success" });
+      setStartHour(null);
+      setEndHour(null);
+      refetch();
+
       if (profile) {
         try {
           await sendAppointmentNotification(
             profile.userId,
-            "Your gym session has been confirmed! See you there 💪",
+            `Gym reserved ${format(startTime, "MMM d")} ${format(startTime, "h:mm a")}–${format(endTime, "h:mm a")} 💪`,
           );
         } catch {
-          // Notification is best-effort
+          // best-effort
         }
       }
-      fetchSlots();
     }
 
-    setBookingId(null);
+    setBooking(false);
   }
 
   return (
     <div className="book-page">
-      <h2 className="page-heading">Book a Session</h2>
+      <MonthCalendar
+        viewMonth={viewMonth}
+        days={calendarDays}
+        onSelectDate={handleSelectDate}
+        onPrevMonth={() => setViewMonth(subMonths(viewMonth, 1))}
+        onNextMonth={() => setViewMonth(addMonths(viewMonth, 1))}
+      />
 
-      <div className="date-picker">
-        {dates.map((date) => (
-          <button
-            key={date.toISOString()}
-            className={`date-picker__btn ${
-              format(date, "yyyy-MM-dd") === format(selectedDate, "yyyy-MM-dd")
-                ? "active"
-                : ""
-            }`}
-            onClick={() => setSelectedDate(date)}
-          >
-            <span className="date-picker__day">{format(date, "EEE")}</span>
-            <span className="date-picker__num">{format(date, "d")}</span>
-          </button>
-        ))}
-      </div>
+      <DateStrip
+        dates={stripDates}
+        selectedDate={selectedDate}
+        onSelectDate={handleSelectDate}
+      />
 
-      {message && <div className="toast">{message}</div>}
-
-      {loading ? (
-        <div className="empty-state">Loading slots…</div>
-      ) : slots.length === 0 ? (
-        <div className="empty-state">No sessions available on this day.</div>
-      ) : (
-        <div className="slot-list">
-          {slots.map((slot) => (
-            <SlotCard
-              key={slot.id}
-              slot={slot}
-              onBook={handleBook}
-              isBooking={bookingId === slot.id}
-            />
-          ))}
+      {message && (
+        <div className={`book-page__toast book-page__toast--${message.type}`}>
+          {message.text}
         </div>
       )}
+
+      {loading ? (
+        <div className="book-page__loading">
+          <div className="book-page__spinner" />
+          <span>Loading availability…</span>
+        </div>
+      ) : (
+        <TimeTimeline
+          slots={hourSlots}
+          startHour={startHour}
+          endHour={endHour}
+          onHourTap={handleHourTap}
+        />
+      )}
+
+      <div className="book-page__reserve-bar">
+        <button
+          type="button"
+          className="book-page__reserve-btn"
+          disabled={!canReserve || booking}
+          onClick={handleReserve}
+        >
+          {booking
+            ? "Reserving…"
+            : canReserve && startHour !== null && endHour !== null
+              ? `Reserve ${format(setHours(selectedDate, startHour), "h:mm a")} – ${format(setHours(selectedDate, endHour), "h:mm a")}`
+              : "Select a time range"}
+        </button>
+      </div>
     </div>
   );
 }

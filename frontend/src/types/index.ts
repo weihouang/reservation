@@ -50,3 +50,33 @@ export interface LiffProfile {
   displayName: string;
   pictureUrl?: string;
 }
+
+export interface GymSettings {
+  max_capacity: number;
+  open_hour: number;
+  close_hour: number;
+}
+
+export interface BlockedTime {
+  id: string;
+  start_time: string;
+  end_time: string;
+  reason: string | null;
+}
+
+export interface GymBooking {
+  id: string;
+  member_id: string;
+  start_time: string;
+  end_time: string;
+  status: 'confirmed' | 'cancelled' | 'completed';
+  created_at: string;
+}
+
+export interface HourSlot {
+  hour: number;
+  occupancy: number;
+  maxCapacity: number;
+  isBlocked: boolean;
+  isPast: boolean;
+}

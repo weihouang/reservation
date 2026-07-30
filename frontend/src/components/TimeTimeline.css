@@ -1,0 +1,116 @@
+.time-timeline {
+  background: var(--surface);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.time-timeline__header {
+  padding: 16px 16px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.time-timeline__title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin: 0 0 4px;
+}
+
+.time-timeline__hint {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text);
+  margin: 0;
+}
+
+.time-timeline__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.time-timeline__row {
+  display: grid;
+  grid-template-columns: 72px 1fr 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.time-timeline__row:last-child {
+  border-bottom: none;
+}
+
+.time-timeline__row:active:not(:disabled) {
+  background: var(--muted-bg);
+}
+
+.time-timeline__row--selected {
+  background: rgba(0, 122, 255, 0.08);
+}
+
+.time-timeline__row--start,
+.time-timeline__row--end {
+  background: rgba(0, 122, 255, 0.12);
+}
+
+.time-timeline__row--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.time-timeline__row--blocked .time-timeline__label {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.time-timeline__label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-timeline__track {
+  height: 6px;
+  background: var(--muted-bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.time-timeline__occupancy {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.time-timeline__occupancy--low {
+  background: #34c759;
+}
+
+.time-timeline__occupancy--medium {
+  background: #ff9500;
+}
+
+.time-timeline__occupancy--high {
+  background: #ff3b30;
+}
+
+.time-timeline__occupancy--full {
+  background: var(--muted);
+}
+
+.time-timeline__meta {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

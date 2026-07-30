@@ -1,51 +1,68 @@
-import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
-import { useAuth } from '../context/AuthContext';
-import { AppointmentCard } from '../components/AppointmentCard';
-import type { Appointment } from '../types';
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../context/AuthContext";
+import { GymBookingCard } from "../components/GymBookingCard";
+import type { GymBooking } from "../types";
 
 export function MyAppointmentsPage() {
   const { member } = useAuth();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [bookings, setBookings] = useState<GymBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-  const fetchAppointments = useCallback(async () => {
+  const fetchBookings = useCallback(async () => {
     if (!member) return;
     setLoading(true);
 
     const { data, error } = await supabase
-      .from('appointments')
-      .select('*, slot:time_slots(*, trainer:trainers(*), class_type:class_types(*))')
-      .eq('member_id', member.id)
-      .order('created_at', { ascending: false });
+      .from("gym_bookings")
+      .select("*")
+      .eq("member_id", member.id)
+      .order("start_time", { ascending: false });
 
     if (!error && data) {
-      setAppointments(data as Appointment[]);
+      setBookings(data as GymBooking[]);
     }
     setLoading(false);
   }, [member]);
 
   useEffect(() => {
-    fetchAppointments();
-  }, [fetchAppointments]);
+    fetchBookings();
+  }, [fetchBookings]);
 
-  async function handleCancel(appointmentId: string) {
-    setCancellingId(appointmentId);
+  useEffect(() => {
+    if (!member) return;
 
-    const { error } = await supabase.rpc('cancel_appointment', {
-      p_appointment_id: appointmentId,
+    const channel = supabase
+      .channel("my-gym-bookings")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "gym_bookings" },
+        () => fetchBookings(),
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [member, fetchBookings]);
+
+  async function handleCancel(bookingId: string) {
+    setCancellingId(bookingId);
+
+    const { error } = await supabase.rpc("cancel_gym_booking", {
+      p_booking_id: bookingId,
     });
 
     if (!error) {
-      fetchAppointments();
+      fetchBookings();
     }
 
     setCancellingId(null);
   }
 
-  const upcoming = appointments.filter((a) => a.status === 'confirmed');
-  const past = appointments.filter((a) => a.status !== 'confirmed');
+  const upcoming = bookings.filter((b) => b.status === "confirmed");
+  const past = bookings.filter((b) => b.status !== "confirmed");
 
   return (
     <div>
@@ -53,20 +70,20 @@ export function MyAppointmentsPage() {
 
       {loading ? (
         <div className="empty-state">Loading…</div>
-      ) : appointments.length === 0 ? (
-        <div className="empty-state">No appointments yet. Book your first session!</div>
+      ) : bookings.length === 0 ? (
+        <div className="empty-state">No reservations yet. Book your first session!</div>
       ) : (
         <>
           {upcoming.length > 0 && (
             <section className="appt-section">
               <h3 className="appt-section__title">Upcoming</h3>
               <div className="slot-list">
-                {upcoming.map((appt) => (
-                  <AppointmentCard
-                    key={appt.id}
-                    appointment={appt}
+                {upcoming.map((booking) => (
+                  <GymBookingCard
+                    key={booking.id}
+                    booking={booking}
                     onCancel={handleCancel}
-                    isCancelling={cancellingId === appt.id}
+                    isCancelling={cancellingId === booking.id}
                   />
                 ))}
               </div>
@@ -77,8 +94,8 @@ export function MyAppointmentsPage() {
             <section className="appt-section">
               <h3 className="appt-section__title">Past</h3>
               <div className="slot-list">
-                {past.map((appt) => (
-                  <AppointmentCard key={appt.id} appointment={appt} onCancel={() => {}} />
+                {past.map((booking) => (
+                  <GymBookingCard key={booking.id} booking={booking} />
                 ))}
               </div>
             </section>

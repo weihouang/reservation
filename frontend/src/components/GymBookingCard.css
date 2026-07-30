@@ -1,0 +1,72 @@
+.gym-booking-card {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.gym-booking-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.gym-booking-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gym-booking-card__status {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.gym-booking-card__status--confirmed {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.gym-booking-card__status--cancelled {
+  background: var(--muted-bg);
+  color: var(--text-secondary);
+}
+
+.gym-booking-card__status--completed {
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--primary);
+}
+
+.gym-booking-card__date {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0 0 4px;
+}
+
+.gym-booking-card__time {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-booking-card__cancel {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.gym-booking-card__cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

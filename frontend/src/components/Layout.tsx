@@ -19,7 +19,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="layout__header">
         <div>
           <h1 className="layout__title">健身房預約</h1>
-          {profile && <p className="layout__user">您好, {profile.displayName}</p>}
+          {profile && (
+            <p className="layout__user">您好, {profile.displayName}</p>
+          )}
         </div>
         {profile?.pictureUrl && (
           <img src={profile.pictureUrl} alt="" className="layout__avatar" />
