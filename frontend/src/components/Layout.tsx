@@ -1,6 +1,6 @@
-import { NavLink } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import './Layout.css';
+import { NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import "./Layout.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { profile, isReady } = useAuth();
@@ -18,8 +18,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="layout">
       <header className="layout__header">
         <div>
-          <h1 className="layout__title">Gym Appointments</h1>
-          {profile && <p className="layout__user">Hi, {profile.displayName}</p>}
+          <h1 className="layout__title">健身房預約</h1>
+          {profile && <p className="layout__user">您好, {profile.displayName}</p>}
         </div>
         {profile?.pictureUrl && (
           <img src={profile.pictureUrl} alt="" className="layout__avatar" />
@@ -29,12 +29,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="layout__main">{children}</main>
 
       <nav className="layout__nav">
-        <NavLink to="/" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+        <NavLink
+          to="/"
+          className={({ isActive }) =>
+            isActive ? "nav-link active" : "nav-link"
+          }
+        >
           Book
         </NavLink>
         <NavLink
           to="/my-appointments"
-          className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+          className={({ isActive }) =>
+            isActive ? "nav-link active" : "nav-link"
+          }
         >
           My Sessions
         </NavLink>

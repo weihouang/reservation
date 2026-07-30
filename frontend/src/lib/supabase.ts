@@ -6,5 +6,5 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn("Supabase credentials not configured");
 }
-console.log(supabaseUrl, supabaseAnonKey);
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
