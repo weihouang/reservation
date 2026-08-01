@@ -70,6 +70,7 @@ export interface GymBooking {
   start_time: string;
   end_time: string;
   status: "confirmed" | "cancelled" | "completed";
+  google_calendar_event_id?: string | null;
   created_at: string;
 }
 
