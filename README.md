@@ -29,6 +29,7 @@ Members open the app inside LINE, browse available sessions, book classes, and r
 - **My Sessions** — view upcoming and past appointments
 - **Push notifications** — booking confirmations via LINE Messaging API
 - **Reminder cron** — 24-hour appointment reminders
+- **Google Calendar sync** — new bookings auto-create calendar events + admin email notifications (Edge Function)
 
 ## Setup
 
@@ -74,6 +75,18 @@ uvicorn app.main:app --reload --port 8000
 Deploy the frontend to Netlify, Vercel, or similar. Update the LIFF Endpoint URL in the LINE Developers Console to match your deployed URL.
 
 For the backend, deploy to Railway, Render, or any Python host. Set the `CORS_ORIGINS` env var to your frontend URL.
+
+### 6. Google Calendar sync (optional)
+
+See [`supabase/functions/README.md`](supabase/functions/README.md) for full setup. Summary:
+
+1. Run `supabase/migrations/003_google_calendar.sql`
+2. Create a Google Cloud service account with Calendar API access
+3. Share your gym calendar with the service account
+4. Deploy `sync-google-calendar` Edge Function and set secrets
+5. Add Database Webhooks on `gym_bookings` (INSERT + UPDATE)
+
+No frontend changes needed — bookings sync automatically when created or cancelled.
 
 ## API Endpoints
 
