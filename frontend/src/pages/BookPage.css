@@ -5,25 +5,6 @@
   padding-bottom: 72px;
 }
 
-.book-page__toast {
-  padding: 10px 14px;
-  border-radius: 10px;
-  margin-bottom: 12px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  animation: slideDown 0.25s ease;
-}
-
-.book-page__toast--success {
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.book-page__toast--error {
-  background: #fef2f2;
-  color: var(--danger);
-}
-
 .book-page__loading {
   display: flex;
   flex-direction: column;

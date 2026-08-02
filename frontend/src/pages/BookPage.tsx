@@ -6,6 +6,7 @@ import {
   startOfDay,
   subMonths,
 } from "date-fns";
+import { FeedbackModal } from "../components/FeedbackModal";
 import { MonthCalendar } from "../components/MonthCalendar";
 import { DateStrip } from "../components/DateStrip";
 import { TimeTimeline } from "../components/TimeTimeline";
@@ -20,145 +21,149 @@ import {
 import type { TimeBlock } from "../types";
 import "./BookPage.css";
 
-function rangeHasUnavailable(
-  slots: TimeBlock[],
-  startIndex: number,
-  endIndex: number,
-): boolean {
-  return slots.some(
-    (s) =>
-      s.index >= startIndex &&
-      s.index < endIndex &&
-      (s.isBlocked || s.isPast || s.occupancy >= s.maxCapacity),
-  );
+function isBlockAvailable(slots: TimeBlock[], index: number): boolean {
+  const block = slots[index];
+  if (!block) return false;
+  return !block.isPast && !block.isBlocked && block.occupancy < block.maxCapacity;
 }
 
-function getSelectionRange(
+function getSelectedBlocks(
   slots: TimeBlock[],
-  startIndex: number | null,
-  endIndex: number | null,
-): { start: Date; end: Date } | null {
-  if (startIndex === null) return null;
-
-  const startBlock = slots[startIndex];
-  if (!startBlock) return null;
-
-  if (endIndex === null) {
-    return { start: startBlock.start, end: startBlock.end };
-  }
-
-  const lastBlock = slots[endIndex - 1];
-  if (!lastBlock) return null;
-
-  return { start: startBlock.start, end: lastBlock.end };
+  selected: Set<number>,
+): TimeBlock[] {
+  return [...selected]
+    .sort((a, b) => a - b)
+    .map((i) => slots[i])
+    .filter((b): b is TimeBlock => Boolean(b) && isBlockAvailable(slots, b.index));
 }
 
 export function BookPage() {
   const { member, profile } = useAuth();
   const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
   const [viewMonth, setViewMonth] = useState(startOfDay(new Date()));
-  const [startIndex, setStartIndex] = useState<number | null>(null);
-  const [endIndex, setEndIndex] = useState<number | null>(null);
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [booking, setBooking] = useState(false);
-  const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    title: string;
+    message: string;
+  } | null>(null);
 
   const { timeBlocks, loading, refetch } = useGymAvailability(selectedDate);
   const calendarDays = useCalendarDays(viewMonth, selectedDate);
   const stripDates = useDateStrip();
 
-  const selection = getSelectionRange(timeBlocks, startIndex, endIndex);
+  const selectedBlocks = getSelectedBlocks(timeBlocks, selectedIndices);
+  const canReserve = selectedBlocks.length > 0;
 
   const handleSelectDate = useCallback((date: Date) => {
     setSelectedDate(startOfDay(date));
     setViewMonth(startOfDay(date));
-    setStartIndex(null);
-    setEndIndex(null);
-    setMessage(null);
+    setSelectedIndices(new Set());
+    setFeedback(null);
   }, []);
 
   const handleBlockTap = useCallback(
     (index: number) => {
-      setMessage(null);
+      if (!isBlockAvailable(timeBlocks, index)) return;
 
-      if (startIndex === null) {
-        setStartIndex(index);
-        setEndIndex(null);
-        return;
-      }
-
-      if (endIndex === null) {
-        if (index < startIndex) {
-          setStartIndex(index);
-          setEndIndex(null);
-          return;
+      setSelectedIndices((prev) => {
+        const next = new Set(prev);
+        if (next.has(index)) {
+          next.delete(index);
+        } else {
+          next.add(index);
         }
-
-        const end = index + 1;
-        if (rangeHasUnavailable(timeBlocks, startIndex, end)) {
-          setMessage({ text: "選中的時間包含不開放時間", type: "error" });
-          return;
-        }
-
-        setEndIndex(end);
-        return;
-      }
-
-      setStartIndex(index);
-      setEndIndex(null);
+        return next;
+      });
     },
-    [startIndex, endIndex, timeBlocks],
+    [timeBlocks],
   );
 
-  const effectiveEndIndex =
-    startIndex !== null ? (endIndex ?? startIndex + 1) : null;
-
-  const canReserve =
-    startIndex !== null &&
-    effectiveEndIndex !== null &&
-    effectiveEndIndex > startIndex &&
-    !rangeHasUnavailable(timeBlocks, startIndex, effectiveEndIndex);
-
   async function handleReserve() {
-    if (!member || !canReserve || !selection) return;
+    if (!member || !canReserve) return;
 
-    const { start: startTime, end: endTime } = selection;
-
-    if (isBefore(endTime, new Date())) {
-      setMessage({ text: "Cannot book in the past", type: "error" });
+    const pastBlock = selectedBlocks.find((b) => isBefore(b.end, new Date()));
+    if (pastBlock) {
+      setFeedback({
+        type: "error",
+        title: "無法預約",
+        message: "所選時段包含已過去的時間，請重新選擇。",
+      });
       return;
     }
 
     setBooking(true);
-    setMessage(null);
 
-    const { error } = await supabase.rpc("book_gym_session", {
-      p_member_id: member.id,
-      p_start_time: startTime.toISOString(),
-      p_end_time: endTime.toISOString(),
-    });
+    const failed: string[] = [];
+    const succeeded: TimeBlock[] = [];
 
-    if (error) {
-      setMessage({ text: error.message, type: "error" });
-    } else {
-      setMessage({ text: "成功預約！", type: "success" });
-      setStartIndex(null);
-      setEndIndex(null);
+    for (const block of selectedBlocks) {
+      const { error } = await supabase.rpc("book_gym_session", {
+        p_member_id: member.id,
+        p_start_time: block.start.toISOString(),
+        p_end_time: block.end.toISOString(),
+      });
+
+      if (error) {
+        failed.push(`${format(block.start, "h:mm a")} – ${format(block.end, "h:mm a")}`);
+      } else {
+        succeeded.push(block);
+      }
+    }
+
+    if (succeeded.length > 0) {
       refetch();
+      setSelectedIndices(new Set());
 
-      if (profile) {
+      if (profile && succeeded.length === 1) {
+        const block = succeeded[0];
         try {
           await sendAppointmentNotification(
             profile.userId,
-            `Gym reserved ${format(startTime, "MMM d")} ${format(startTime, "h:mm a")}–${format(endTime, "h:mm a")} 💪`,
+            `Gym reserved ${format(block.start, "MMM d")} ${format(block.start, "h:mm a")}–${format(block.end, "h:mm a")} 💪`,
           );
         } catch {
           // best-effort
         }
       }
+
+      if (failed.length === 0) {
+        setFeedback({
+          type: "success",
+          title: "預約成功！",
+          message:
+            succeeded.length === 1
+              ? `已預約 ${format(succeeded[0].start, "M月d日")} ${format(succeeded[0].start, "h:mm a")} – ${format(succeeded[0].end, "h:mm a")}`
+              : `已成功預約 ${succeeded.length} 個時段。`,
+        });
+      } else {
+        setFeedback({
+          type: "error",
+          title: "部分預約失敗",
+          message: `成功 ${succeeded.length} 個，失敗：${failed.join("、")}`,
+        });
+      }
+    } else {
+      setFeedback({
+        type: "error",
+        title: "預約失敗",
+        message: failed.length > 0 ? "所選時段可能已額滿或不可預約，請重新選擇。" : "請稍後再試。",
+      });
     }
 
     setBooking(false);
   }
+
+  const reserveLabel = (() => {
+    if (booking) return "預約中…";
+    if (selectedBlocks.length === 0) return "選擇時段";
+    if (selectedBlocks.length === 1) {
+      const b = selectedBlocks[0];
+      return `預約 ${format(b.start, "h:mm a")} – ${format(b.end, "h:mm a")}`;
+    }
+    return `預約 ${selectedBlocks.length} 個時段`;
+  })();
 
   return (
     <div className="book-page">
@@ -176,12 +181,6 @@ export function BookPage() {
         onSelectDate={handleSelectDate}
       />
 
-      {message && (
-        <div className={`book-page__toast book-page__toast--${message.type}`}>
-          {message.text}
-        </div>
-      )}
-
       {loading ? (
         <div className="book-page__loading">
           <div className="book-page__spinner" />
@@ -190,8 +189,7 @@ export function BookPage() {
       ) : (
         <TimeTimeline
           slots={timeBlocks}
-          startIndex={startIndex}
-          endIndex={endIndex}
+          selectedIndices={selectedIndices}
           onBlockTap={handleBlockTap}
         />
       )}
@@ -203,13 +201,17 @@ export function BookPage() {
           disabled={!canReserve || booking}
           onClick={handleReserve}
         >
-          {booking
-            ? "Reserving…"
-            : selection
-              ? `預約 ${format(selection.start, "h:mm a")} – ${format(selection.end, "h:mm a")}`
-              : "選擇一個時間段"}
+          {reserveLabel}
         </button>
       </div>
+
+      <FeedbackModal
+        open={feedback !== null}
+        type={feedback?.type ?? "success"}
+        title={feedback?.title ?? ""}
+        message={feedback?.message ?? ""}
+        onClose={() => setFeedback(null)}
+      />
     </div>
   );
 }

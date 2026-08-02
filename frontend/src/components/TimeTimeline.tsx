@@ -4,8 +4,7 @@ import "./TimeTimeline.css";
 
 interface TimeTimelineProps {
   slots: TimeBlock[];
-  startIndex: number | null;
-  endIndex: number | null;
+  selectedIndices: Set<number>;
   onBlockTap: (index: number) => void;
 }
 
@@ -22,51 +21,38 @@ function occupancyLevel(slot: TimeBlock): "low" | "medium" | "high" | "full" {
   return "low";
 }
 
-function isInRange(
-  index: number,
-  start: number | null,
-  end: number | null,
-): boolean {
-  if (start === null) return false;
-  if (end === null) return index === start;
-  return index >= start && index < end;
+function formatSelectionHint(slots: TimeBlock[], selected: Set<number>): string {
+  if (selected.size === 0) return "點選時段（可多選）";
+
+  const sorted = [...selected].sort((a, b) => a - b);
+  const labels = sorted
+    .map((i) => slots[i])
+    .filter(Boolean)
+    .map((s) => formatBlockRange(s.start, s.end));
+
+  if (labels.length <= 2) return labels.join("、");
+  return `已選 ${labels.length} 個時段`;
 }
 
 export function TimeTimeline({
   slots,
-  startIndex,
-  endIndex,
+  selectedIndices,
   onBlockTap,
 }: TimeTimelineProps) {
-  const selectionHint = (() => {
-    if (startIndex === null) return "選擇一個開始時間";
-    const startBlock = slots[startIndex];
-    if (!startBlock) return "選擇一個開始時間";
-
-    if (endIndex === null) {
-      return `${formatBlockRange(startBlock.start, startBlock.end)}`;
-    }
-
-    const endBlock = slots[endIndex - 1];
-    if (!endBlock) return formatBlockRange(startBlock.start, startBlock.end);
-
-    return formatBlockRange(startBlock.start, endBlock.end);
-  })();
-
   return (
     <section className="time-timeline">
       <header className="time-timeline__header">
         <h3 className="time-timeline__title">Available Times</h3>
-        <p className="time-timeline__hint">{selectionHint}</p>
+        <p className="time-timeline__hint">
+          {formatSelectionHint(slots, selectedIndices)}
+        </p>
       </header>
 
       <div className="time-timeline__list">
         {slots.map((slot) => {
           const unavailable =
             slot.isPast || slot.isBlocked || slot.occupancy >= slot.maxCapacity;
-          const selected = isInRange(slot.index, startIndex, endIndex);
-          const isStart = slot.index === startIndex;
-          const isEnd = endIndex !== null && slot.index === endIndex - 1;
+          const selected = selectedIndices.has(slot.index);
           const level = occupancyLevel(slot);
 
           return (
@@ -74,11 +60,10 @@ export function TimeTimeline({
               key={slot.index}
               type="button"
               disabled={unavailable}
+              aria-pressed={selected}
               className={[
                 "time-timeline__row",
                 selected && "time-timeline__row--selected",
-                isStart && "time-timeline__row--start",
-                isEnd && "time-timeline__row--end",
                 unavailable && "time-timeline__row--disabled",
                 slot.isBlocked && "time-timeline__row--blocked",
               ]

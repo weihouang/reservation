@@ -54,6 +54,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.gym-booking-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .gym-booking-card__cancel {
   width: 100%;
   padding: 10px;
@@ -67,6 +73,23 @@
 }
 
 .gym-booking-card__cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gym-booking-card__delete {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.gym-booking-card__delete:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
