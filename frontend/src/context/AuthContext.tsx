@@ -32,18 +32,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (liffReady) {
         if (!liff.isLoggedIn()) {
-          liff.login();
-          return;
+          // Only auto-redirect inside the LINE app.
+          // External browsers (e.g. /admin, desktop testing) should not be hijacked.
+          if (liff.isInClient()) {
+            liff.login();
+            return;
+          }
+        } else {
+          const userProfile = await liff.getProfile();
+          const liffProfile: LiffProfile = {
+            userId: userProfile.userId,
+            displayName: userProfile.displayName,
+            pictureUrl: userProfile.pictureUrl,
+          };
+          setProfile(liffProfile);
+          setIsLoggedIn(true);
+          await upsertMember(liffProfile);
         }
-        const userProfile = await liff.getProfile();
-        const liffProfile: LiffProfile = {
-          userId: userProfile.userId,
-          displayName: userProfile.displayName,
-          pictureUrl: userProfile.pictureUrl,
-        };
-        setProfile(liffProfile);
-        setIsLoggedIn(true);
-        await upsertMember(liffProfile);
       } else {
         // Dev mode without LIFF
         setProfile(DEV_PROFILE);

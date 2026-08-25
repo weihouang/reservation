@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import "./Layout.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { profile, isReady } = useAuth();
+  const { profile, isReady, isLoggedIn, login } = useAuth();
   const location = useLocation();
 
   const isMyAppointment = location.pathname === "/my-appointments";
@@ -13,6 +13,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <div className="loading-screen">
         <div className="spinner" />
         <p>Loading…</p>
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <div className="loading-screen">
+        <p className="layout__login-msg">請使用 LINE 登入以預約健身房</p>
+        <button type="button" className="layout__login-btn" onClick={login}>
+          LINE 登入
+        </button>
       </div>
     );
   }
