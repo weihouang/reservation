@@ -141,3 +141,32 @@ curl -X POST http://localhost:54321/functions/v1/sync-google-calendar \
     "old_record": null
   }'
 ```
+
+---
+
+# Admin blocked times (`admin-blocked-times`)
+
+Separate admin UI at **`/admin`** on your frontend — not shown in the public LIFF app.
+
+## Deploy
+
+```bash
+cd frontend
+supabase secrets set ADMIN_PIN='choose-a-strong-pin'
+supabase functions deploy admin-blocked-times --no-verify-jwt
+```
+
+## Usage
+
+1. Visit `https://your-deployed-app.com/admin`
+2. Enter the admin PIN
+3. Add or delete blocked time ranges (30-minute slots, same hours as the gym)
+
+The Edge Function uses the **service role** to write to `blocked_times`. The PIN is checked on every request via the `x-admin-pin` header.
+
+## Security notes
+
+- Do not link `/admin` from the public booking UI
+- Use a long, random PIN
+- Bookmark the admin URL privately
+- Session PIN is stored in `sessionStorage` only for the browser tab
