@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { format, parseISO, setHours, setMinutes, startOfDay } from "date-fns";
 import {
   clearAdminPin,
@@ -11,8 +17,8 @@ import {
 import type { BlockedTime } from "../types";
 import "./AdminPage.css";
 
-const BLOCK_START_OPTIONS = Array.from({ length: 22 }, (_, i) => {
-  const totalMinutes = 8 * 60 + i * 30;
+const BLOCK_START_OPTIONS = Array.from({ length: 33 }, (_, i) => {
+  const totalMinutes = 7 * 60 + i * 30;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return {
@@ -22,8 +28,8 @@ const BLOCK_START_OPTIONS = Array.from({ length: 22 }, (_, i) => {
   };
 });
 
-const BLOCK_END_OPTIONS = Array.from({ length: 23 }, (_, i) => {
-  const totalMinutes = 8 * 60 + (i + 1) * 30;
+const BLOCK_END_OPTIONS = Array.from({ length: 34 }, (_, i) => {
+  const totalMinutes = 7 * 60 + (i + 1) * 30;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return {
@@ -53,12 +59,17 @@ export function AdminPage() {
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const endOptions = useMemo(() => {
     const [sh, sm] = startTime.split(":").map(Number);
     const startMins = sh * 60 + sm;
-    return BLOCK_END_OPTIONS.filter((t) => t.hours * 60 + t.minutes > startMins);
+    return BLOCK_END_OPTIONS.filter(
+      (t) => t.hours * 60 + t.minutes > startMins,
+    );
   }, [startTime]);
 
   const fetchBlocked = useCallback(async () => {
@@ -172,7 +183,9 @@ export function AdminPage() {
         <div className="admin-login">
           <div className="admin-login__icon">🔒</div>
           <h1 className="admin-login__title">管理後台</h1>
-          <p className="admin-login__subtitle">輸入管理員 PIN 以管理不開放時段</p>
+          <p className="admin-login__subtitle">
+            輸入管理員 PIN 以管理不開放時段
+          </p>
 
           <form className="admin-login__form" onSubmit={handleLogin}>
             <input
@@ -237,7 +250,10 @@ export function AdminPage() {
                 onChange={(e) => setStartTime(e.target.value)}
               >
                 {BLOCK_START_OPTIONS.map((t) => (
-                  <option key={`s-${t.hours}-${t.minutes}`} value={`${t.hours}:${t.minutes}`}>
+                  <option
+                    key={`s-${t.hours}-${t.minutes}`}
+                    value={`${t.hours}:${t.minutes}`}
+                  >
                     {t.label}
                   </option>
                 ))}
@@ -251,7 +267,10 @@ export function AdminPage() {
                 onChange={(e) => setEndTime(e.target.value)}
               >
                 {endOptions.map((t) => (
-                  <option key={`e-${t.hours}-${t.minutes}`} value={`${t.hours}:${t.minutes}`}>
+                  <option
+                    key={`e-${t.hours}-${t.minutes}`}
+                    value={`${t.hours}:${t.minutes}`}
+                  >
                     {t.label}
                   </option>
                 ))}
